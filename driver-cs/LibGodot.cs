@@ -46,7 +46,8 @@ public delegate ulong GDExtensionInterfaceObjectGetInstanceId(IntPtr p_object);
 
 public static class LibGodot
 {
-    const string LIBGODOT_LIBRARY_NAME = "godot/bin/libgodot.linuxbsd.editor.dev.x86_64.shared_library";
+    // const string LIBGODOT_LIBRARY_NAME = "godot/bin/libgodot.linuxbsd.editor.dev.x86_64.shared_library";
+    const string LIBGODOT_LIBRARY_NAME = "godot.windows.editor.dev.x86_64.shared_library.dll";
 
     [DllImport(LIBGODOT_LIBRARY_NAME, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr libgodot_create_godot_instance(

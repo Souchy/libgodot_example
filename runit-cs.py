@@ -68,7 +68,9 @@ if "--no-run" in sys.argv:
 print("Running driver-cs...")
 env = os.environ.copy()
 lib_path = os.path.abspath("godot/bin")
-env[lib_path_var] = lib_path + path_separator + env.get(lib_path_var, "")
+# env[lib_path_var] = lib_path + path_separator + env.get(lib_path_var, "")
+existing_path = env.get(lib_path_var, "")
+env[lib_path_var] = existing_path + path_separator + lib_path
 subprocess.run([driver_exe], env=env, check=True)
 
 print("Done!")

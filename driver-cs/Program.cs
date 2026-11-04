@@ -9,7 +9,7 @@ class Program
     static int Main(string[] args)
     {
         // set directory to the root
-        System.Environment.CurrentDirectory = "/home/zorba/werk/libgodot_example";
+        System.Environment.CurrentDirectory = "C:/Robyn/Git/other/libgodot_example"; // "/home/zorba/werk/libgodot_example";
         
         Console.WriteLine("Starting Godot instance...");
 
