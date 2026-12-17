@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Souchy.LibGodot.Version.props" />
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <PackageId>Souchy.LibGodot.Core</PackageId>
+    <Version>$(SouchyLibGodotVersion)</Version>
+    <Description>Managed hosting API for the patched Souchy Godot runtime.</Description>
+    <PackageLicenseFile>LICENSE-MIT</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/zorbathut/libgodot_example</RepositoryUrl>
+    <PackageOutputPath>../artifacts/packages</PackageOutputPath>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../driver-cs/LibGodot.cs" Link="NativeGodot.cs" />
+    <PackageReference Include="Souchy.LibGodot.GodotSharp" Version="$(SouchyLibGodotVersion)" />
+    <None Include="../LICENSE-MIT" Pack="true" PackagePath="/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

@@ -1,3 +1,16 @@
 /.idea
 /*.user
 .vs
+__pycache__/
+/artifacts/
+/libgodot-managed/bin/
+/libgodot-managed/obj/
+/libgodot-managed.Tests/bin/
+/libgodot-managed.Tests/obj/
+/libgodot-managed.Tests/TestResults/
+/libgodot-managed/GodotSharp/bin/
+/libgodot-managed/GodotSharp/obj/
+/libgodot-managed/Core/bin/
+/libgodot-managed/Core/obj/
+/libgodot-managed/Runtime.Win-x64/bin/
+/libgodot-managed/Runtime.Win-x64/obj/

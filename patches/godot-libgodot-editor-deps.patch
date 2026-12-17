@@ -1,0 +1,21 @@
+diff --git a/modules/mono/glue/GodotSharp/GodotPlugins/GodotPlugins.csproj b/modules/mono/glue/GodotSharp/GodotPlugins/GodotPlugins.csproj
+--- a/modules/mono/glue/GodotSharp/GodotPlugins/GodotPlugins.csproj
++++ b/modules/mono/glue/GodotSharp/GodotPlugins/GodotPlugins.csproj
+@@ -13,6 +13,7 @@
+ 
+   <ItemGroup>
+     <ProjectReference Include="..\GodotSharp\GodotSharp.csproj" />
++    <ProjectReference Include="..\GodotSharpEditor\GodotSharpEditor.csproj" Condition=" '$(Configuration)' == 'Debug' " />
+   </ItemGroup>
+ 
+ </Project>
+diff --git a/modules/mono/build_scripts/build_assemblies.py b/modules/mono/build_scripts/build_assemblies.py
+--- a/modules/mono/build_scripts/build_assemblies.py
++++ b/modules/mono/build_scripts/build_assemblies.py
+@@ -206,5 +206,5 @@
+         "GodotPlugins.dll",
+         "GodotPlugins.pdb",
+         "GodotPlugins.runtimeconfig.json",
+-        # "GodotPlugins.deps.json",
++        "GodotPlugins.deps.json",
+     ]

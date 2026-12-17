@@ -1,0 +1,134 @@
+name: Build and publish LibGodot NuGet packages
+
+on:
+  push:
+    branches: [csharp]
+  pull_request:
+    branches: [csharp]
+  workflow_dispatch:
+    inputs:
+      publish_packages:
+        description: Publish the tested packages to GitHub Packages
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository and pinned Godot fork
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up .NET SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install SCons
+        shell: pwsh
+        run: python -m pip install scons==4.10.1
+
+      - name: Install Direct3D 12 build dependencies
+        shell: pwsh
+        working-directory: godot
+        run: python misc/scripts/install_d3d12_sdk_windows.py
+
+      - name: Download ANGLE libraries
+        uses: dsaltares/fetch-gh-release-asset@1.1.2
+        with:
+          repo: godotengine/godot-angle-static
+          version: tags/chromium/6601.2
+          file: godot-angle-static-x86_64-msvc-release.zip
+          target: angle/angle.zip
+
+      - name: Extract ANGLE libraries
+        shell: pwsh
+        run: Expand-Archive -Force angle/angle.zip ./
+
+      - name: Build engine, packages, and consumer
+        shell: pwsh
+        env:
+          GODOT_ANGLE_LIBS: ${{ github.workspace }}
+        run: python runit-cs.py --no-run
+
+      - name: Test build configuration and package graph
+        shell: pwsh
+        run: python -m unittest test_runit_cs -v
+
+      - name: Run package and engine integration tests
+        shell: pwsh
+        run: dotnet test driver-cs/driver-cs.sln --no-restore --verbosity minimal
+
+      - name: Upload NuGet and native symbol artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: souchy-libgodot-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
+            godot/bin/godot.windows.editor.x86_64.shared_library*.pdb
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_packages
+    needs: build-test
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Download tested package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: souchy-libgodot-${{ github.sha }}
+          path: .
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Configure GitHub Packages feed
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: >-
+          dotnet nuget add source
+          https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+          --name github
+          --username $env:GITHUB_ACTOR
+          --password $env:GITHUB_TOKEN
+          --store-password-in-clear-text
+
+      - name: Publish GodotSharp, Core, and Windows runtime packages
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $source = "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
+          $packages = @(
+            Get-Item artifacts/packages/Souchy.LibGodot.GodotSharp.*.nupkg
+            Get-Item artifacts/packages/Souchy.LibGodot.Core.*.nupkg
+            Get-Item artifacts/packages/Souchy.LibGodot.Runtime.Win-x64.*.nupkg
+          )
+          foreach ($package in $packages) {
+            dotnet nuget push $package.FullName --source $source --api-key $env:GITHUB_TOKEN --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

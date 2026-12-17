@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Souchy.LibGodot.Version.props" />
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <PackageId>Souchy.LibGodot.Runtime.Win-x64</PackageId>
+    <Version>$(SouchyLibGodotVersion)</Version>
+    <Description>Optimized Windows x64 native runtime for LibGodot.</Description>
+    <PackageLicenseFile>LICENSE-MIT</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/zorbathut/libgodot_example</RepositoryUrl>
+    <PackageOutputPath>../artifacts/packages</PackageOutputPath>
+    <GodotRevision>aa14c79c148f3984e8f3a876bb27d61e6c22d32d</GodotRevision>
+    <AgilitySdkDirectory Condition="'$(AgilitySdkDirectory)' == ''">$(LOCALAPPDATA)/Godot/build_deps/agility_sdk</AgilitySdkDirectory>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Souchy.LibGodot.Core" Version="$(SouchyLibGodotVersion)" />
+    <PackageReference Include="Souchy.LibGodot.GodotSharp" Version="$(SouchyLibGodotVersion)" />
+    <None Include="Runtime.Win-x64/lib/net8.0/_._" Pack="true" PackagePath="lib/net8.0/_._" />
+    <None Include="../godot/bin/godot.windows.editor.x86_64.shared_library.dll;../godot/bin/D3D12Core.dll;../godot/bin/d3d12SDKLayers.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
+    <None Include="../LICENSE-MIT" Pack="true" PackagePath="/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="../godot/LICENSE.txt" Pack="true" PackagePath="licenses/Godot-LICENSE.txt" />
+    <None Include="../godot/COPYRIGHT.txt" Pack="true" PackagePath="licenses/Godot-COPYRIGHT.txt" />
+    <None Include="$(AgilitySdkDirectory)/LICENSE.txt" Pack="true" PackagePath="licenses/Direct3D12-LICENSE.txt" />
+    <None Include="$(AgilitySdkDirectory)/LICENSE-CODE.txt" Pack="true" PackagePath="licenses/Direct3D12-LICENSE-CODE.txt" />
+    <None Include="$(AgilitySdkDirectory)/distributable files.txt" Pack="true" PackagePath="licenses/Direct3D12-distributable-files.txt" />
+  </ItemGroup>
+  <Target Name="ValidateNativeRuntime" BeforeTargets="Pack">
+    <Exec Command="git -C &quot;$(MSBuildProjectDirectory)/../godot&quot; rev-parse HEAD" ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ActualGodotRevision" />
+    </Exec>
+    <Error Condition="'$(ActualGodotRevision)' != '$(GodotRevision)'" Text="Runtime must come from fork revision $(GodotRevision)." />
+    <Error Condition="!Exists('../godot/bin/godot.windows.editor.x86_64.shared_library.dll')" Text="Build the optimized Windows x64 runtime before packing." />
+    <Error Condition="!Exists('$(AgilitySdkDirectory)/LICENSE.txt') or !Exists('$(AgilitySdkDirectory)/LICENSE-CODE.txt') or !Exists('$(AgilitySdkDirectory)/distributable files.txt')" Text="Set AgilitySdkDirectory to the SDK distribution containing the Direct3D12 license notices." />
+  </Target>
+</Project>

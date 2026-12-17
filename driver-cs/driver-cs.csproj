@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Souchy.LibGodot.Version.props" />
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -9,29 +10,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Reference the Godot C# API assemblies that will be built by the build process -->
-    <Reference Include="GodotSharp">
-      <HintPath>../godot/bin/GodotSharp/Api/Debug/GodotSharp.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
+    <Compile Remove="LibGodot.cs" />
+    <PackageReference Include="Souchy.LibGodot.Runtime.Win-x64" Version="$(SouchyLibGodotVersion)" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\project\project.csproj" />
-  </ItemGroup>
-
-  <Target Name="CopyGodotSharpToOutput" AfterTargets="Build">
-    <!-- Copy the entire GodotSharp directory to the output directory -->
-    <ItemGroup>
-      <GodotSharpFiles Include="../godot/bin/GodotSharp/**/*.*" />
-      <!-- <GodotSharpFiles Include="../godot/modules/mono/glue/GodotSharp/GodotPlugins/bin/**/*.*" /> -->
-    </ItemGroup>
-    <Copy SourceFiles="@(GodotSharpFiles)" DestinationFiles="@(GodotSharpFiles->'$(OutputPath)GodotSharp/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-  </Target>
-
-  <ItemGroup>
-    <GodotNativeFiles Include="../godot/bin/*.dll" />
-    <None Include="@(GodotNativeFiles)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

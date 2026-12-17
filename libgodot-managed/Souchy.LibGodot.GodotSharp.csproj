@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Souchy.LibGodot.Version.props" />
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <PackageId>Souchy.LibGodot.GodotSharp</PackageId>
+    <Version>$(SouchyLibGodotVersion)</Version>
+    <Description>GodotSharp assemblies built from the pinned Souchy Godot fork.</Description>
+    <PackageLicenseFile>LICENSE-MIT</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/zorbathut/libgodot_example</RepositoryUrl>
+    <PackageOutputPath>../artifacts/packages</PackageOutputPath>
+    <GodotRevision>aa14c79c148f3984e8f3a876bb27d61e6c22d32d</GodotRevision>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../godot/bin/GodotSharp/Api/Debug/GodotSharp.dll" Pack="true" PackagePath="lib/net8.0/GodotSharp.dll" />
+    <None Include="../godot/bin/GodotSharp/Api/Debug/GodotSharp.xml" Pack="true" PackagePath="lib/net8.0/GodotSharp.xml" />
+    <None Include="../godot/bin/GodotSharp/Api/Debug/GodotSharpEditor.dll" Pack="true" PackagePath="lib/net8.0/GodotSharpEditor.dll" />
+    <None Include="../godot/bin/GodotSharp/Api/Debug/GodotSharpEditor.xml" Pack="true" PackagePath="lib/net8.0/GodotSharpEditor.xml" />
+    <None Include="../godot/bin/GodotSharp/Api/Debug/*.dll;../godot/bin/GodotSharp/Api/Debug/*.json"
+          Exclude="../godot/bin/GodotSharp/Api/Debug/GodotSharp.dll;../godot/bin/GodotSharp/Api/Debug/GodotSharpEditor.dll;../godot/bin/GodotSharp/Api/Debug/Godot.SourceGenerators.*"
+          Pack="true" PackagePath="GodotSharp/Api/Debug/" />
+    <None Include="../godot/bin/GodotSharp/Api/Release/*.dll;../godot/bin/GodotSharp/Api/Release/*.json"
+          Exclude="../godot/bin/GodotSharp/Api/Release/GodotSharp.dll;../godot/bin/GodotSharp/Api/Release/GodotSharpEditor.dll;../godot/bin/GodotSharp/Api/Release/Godot.SourceGenerators.*"
+          Pack="true" PackagePath="GodotSharp/Api/Release/" />
+    <None Include="buildTransitive/Souchy.LibGodot.GodotSharp.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="../LICENSE-MIT" Pack="true" PackagePath="/" />
+    <None Include="../godot/LICENSE.txt" Pack="true" PackagePath="licenses/Godot-LICENSE.txt" />
+    <None Include="../godot/COPYRIGHT.txt" Pack="true" PackagePath="licenses/Godot-COPYRIGHT.txt" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <Target Name="ValidateGodotSharpInputs" BeforeTargets="Pack">
+    <Exec Command="git -C &quot;$(MSBuildProjectDirectory)/../godot&quot; rev-parse HEAD" ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ActualGodotRevision" />
+    </Exec>
+    <Error Condition="'$(ActualGodotRevision)' != '$(GodotRevision)'" Text="GodotSharp must come from fork revision $(GodotRevision)." />
+    <Error Condition="!Exists('../godot/bin/GodotSharp/Api/Debug/GodotSharp.dll') or !Exists('../godot/bin/GodotSharp/Api/Release/GodotSharp.dll') or !Exists('../godot/bin/GodotSharp/Api/Debug/GodotPlugins.runtimeconfig.json')" Text="Build both GodotSharp configurations before packing." />
+  </Target>
+</Project>

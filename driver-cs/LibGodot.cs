@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace DriverCS;
+namespace LibGodot;
 
 public enum GDExtensionInitializationLevel
 {
@@ -44,10 +44,10 @@ public delegate void GDExtensionInterfaceStringNameNewWithLatin1Chars(IntPtr r_d
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate ulong GDExtensionInterfaceObjectGetInstanceId(IntPtr p_object);
 
-public static class LibGodot
+public static class NativeGodot
 {
     // const string LIBGODOT_LIBRARY_NAME = "godot/bin/libgodot.linuxbsd.editor.dev.x86_64.shared_library";
-    const string LIBGODOT_LIBRARY_NAME = "godot.windows.editor.dev.x86_64.shared_library.dll";
+    const string LIBGODOT_LIBRARY_NAME = "godot.windows.editor.x86_64.shared_library.dll";
 
     [DllImport(LIBGODOT_LIBRARY_NAME, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr libgodot_create_godot_instance(

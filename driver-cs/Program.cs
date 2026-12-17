@@ -1,11 +1,13 @@
 using System;
 using System.Diagnostics;
 using Godot;
+using LibGodot;
 
 namespace DriverCS;
 
 class Program
 {
+    [STAThread]
     static int Main(string[] args)
     {
         // set directory to the root
@@ -13,63 +15,18 @@ class Program
         
         Console.WriteLine("Starting Godot instance...");
 
-        // Prepare arguments for Godot
-        string[] godotArgs = new string[]
-        {
-            "driver",
-            "--path", "project"
-        };
-
-        // Create Godot instance via P/Invoke (without starting)
-        IntPtr instancePtr = LibGodot.libgodot_create_godot_instance(
-            godotArgs.Length,
-            godotArgs,
-            LibGodot.InitCallback
-        );
-
-        if (instancePtr == IntPtr.Zero)
-        {
-            Console.Error.WriteLine("Error creating Godot instance");
-            return 1;
-        }
-
-        Console.WriteLine("Godot instance created successfully!");
-
-        // Call start() using our minimal binding
-        if (!LibGodot.CallGodotInstanceStart(instancePtr))
-        {
-            Console.Error.WriteLine("Error starting Godot instance");
-            LibGodot.libgodot_destroy_godot_instance(instancePtr);
-            return 1;
-        }
-
-        // Get the GodotInstance object from the native pointer
-        GodotInstance? godotInstance = LibGodot.GetGodotInstanceFromPtr(instancePtr);
-        if (godotInstance == null)
-        {
-            Console.Error.WriteLine("Failed to get GodotInstance from pointer");
-            LibGodot.libgodot_destroy_godot_instance(instancePtr);
-            return 1;
-        }
+        string projectPath = System.IO.Path.GetFullPath("project");
+        using var host = GodotHost.Start(projectPath, arguments: args);
 
         Console.WriteLine("Godot started successfully!");
 
-        // Get the SceneTree
-        MainLoop? mainLoop = Engine.Singleton.GetMainLoop();
-        SceneTree? tree = mainLoop as SceneTree;
-        if (tree == null)
-        {
-            Console.Error.WriteLine("Failed to get SceneTree");
-            LibGodot.libgodot_destroy_godot_instance(instancePtr);
-            return 1;
-        }
+        SceneTree tree = host.SceneTree;
 
         // Get the current scene
         Node? currentScene = tree.CurrentScene;
         if (currentScene == null)
         {
             Console.Error.WriteLine("No current scene loaded");
-            LibGodot.libgodot_destroy_godot_instance(instancePtr);
             return 1;
         }
 
@@ -78,7 +35,6 @@ class Program
         if (targetLabel == null)
         {
             Console.Error.WriteLine("TargetLabel not found in scene");
-            LibGodot.libgodot_destroy_godot_instance(instancePtr);
             return 1;
         }
         
@@ -88,15 +44,15 @@ class Program
         if (ticker == null)
         {
             Console.Error.WriteLine("Ticker not found in scene");
-            LibGodot.libgodot_destroy_godot_instance(instancePtr);
             return 1;
         }
 
         // Run for 10 seconds, updating the label text each frame
         Stopwatch stopwatch = Stopwatch.StartNew();
         int frameCount = 0;
+        int mismatchCount = 0;
 
-        while (!godotInstance.Iteration())
+        while (!host.Iteration())
         {
             double secondsRemaining = 10.0 - stopwatch.Elapsed.TotalSeconds;
 
@@ -112,17 +68,19 @@ class Program
             }
             else
             {
+                mismatchCount++;
                 match = "(does not match! something is broken)";
             }
             targetLabel.Text = $"Frame: {frameCount} - Ticker values {ticker.localAccumulator} and {Ticker.staticAccumulator} {match} - Shutting down in {secondsRemaining:F2} seconds";
         }
 
         Console.WriteLine("Godot running complete.");
+        Console.WriteLine($"Processed {frameCount} frames; counter mismatches: {mismatchCount}.");
 
         // Clean up
-        LibGodot.libgodot_destroy_godot_instance(instancePtr);
+        host.Dispose();
         Console.WriteLine("Godot instance destroyed.");
 
-        return 0;
+        return frameCount > 0 && mismatchCount == 0 ? 0 : 1;
     }
 }
