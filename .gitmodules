@@ -1,5 +1,6 @@
 [submodule "godot"]
 	path = godot
+	branch = libgodot
 	url = https://github.com/Souchy/godot
 [submodule "godot-cpp"]
 	path = godot-cpp
