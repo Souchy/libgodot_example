@@ -66,6 +66,7 @@ subprocess.run([godot_exe, "--headless", "--generate-mono-glue", "./modules/mono
 
 print("Making NuGet packages directory...")
 os.makedirs("godot/bin/GodotSharp/Tools/nupkgs", exist_ok=True)
+os.makedirs("artifacts/packages", exist_ok=True)
 
 print("Building C# assemblies and NuGet packages...")
 subprocess.run([
@@ -89,7 +90,7 @@ package_ids = [
     "Souchy.LibGodot.Core",
     "Souchy.LibGodot.Runtime.Win-x64",
 ]
-os.makedirs("artifacts/packages", exist_ok=True)
+
 for package_id in [*package_ids, "LibGodot.Managed"]:
     for extension in ["nupkg", "snupkg"]:
         for stale_package in glob.glob(os.path.join("artifacts", "packages", f"{package_id}.*.{extension}")):
