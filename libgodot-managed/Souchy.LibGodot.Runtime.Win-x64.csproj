@@ -11,7 +11,6 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/zorbathut/libgodot_example</RepositoryUrl>
     <PackageOutputPath>../artifacts/packages</PackageOutputPath>
-    <GodotRevision>aa14c79c148f3984e8f3a876bb27d61e6c22d32d</GodotRevision>
     <AgilitySdkDirectory Condition="'$(AgilitySdkDirectory)' == ''">$(LOCALAPPDATA)/Godot/build_deps/agility_sdk</AgilitySdkDirectory>
     <NoWarn>$(NoWarn);NU5100</NoWarn>
   </PropertyGroup>
@@ -29,10 +28,6 @@
     <None Include="$(AgilitySdkDirectory)/distributable files.txt" Pack="true" PackagePath="licenses/Direct3D12-distributable-files.txt" />
   </ItemGroup>
   <Target Name="ValidateNativeRuntime" BeforeTargets="Pack">
-    <Exec Command="git -C &quot;$(MSBuildProjectDirectory)/../godot&quot; rev-parse HEAD" ConsoleToMSBuild="true" StandardOutputImportance="Low">
-      <Output TaskParameter="ConsoleOutput" PropertyName="ActualGodotRevision" />
-    </Exec>
-    <Error Condition="'$(ActualGodotRevision)' != '$(GodotRevision)'" Text="Runtime must come from fork revision $(GodotRevision)." />
     <Error Condition="!Exists('../godot/bin/godot.windows.editor.x86_64.shared_library.dll')" Text="Build the optimized Windows x64 runtime before packing." />
     <Error Condition="!Exists('$(AgilitySdkDirectory)/LICENSE.txt') or !Exists('$(AgilitySdkDirectory)/LICENSE-CODE.txt') or !Exists('$(AgilitySdkDirectory)/distributable files.txt')" Text="Set AgilitySdkDirectory to the SDK distribution containing the Direct3D12 license notices." />
   </Target>

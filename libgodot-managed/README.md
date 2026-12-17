@@ -1,7 +1,6 @@
 # Souchy.LibGodot packages
 
-The packages are versioned and built together from the patched Godot fork at
-`aa14c79c148f3984e8f3a876bb27d61e6c22d32d`:
+The packages are versioned and built together from the pinned Godot fork submodule:
 
 - `Souchy.LibGodot.Core` contains the managed host API.
 - `Souchy.LibGodot.GodotSharp` contains this fork's GodotSharp and plugin assemblies.

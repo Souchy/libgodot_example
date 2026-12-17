@@ -11,7 +11,6 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/zorbathut/libgodot_example</RepositoryUrl>
     <PackageOutputPath>../artifacts/packages</PackageOutputPath>
-    <GodotRevision>aa14c79c148f3984e8f3a876bb27d61e6c22d32d</GodotRevision>
     <NoWarn>$(NoWarn);NU5100</NoWarn>
   </PropertyGroup>
   <ItemGroup>
@@ -32,10 +31,6 @@
     <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
   <Target Name="ValidateGodotSharpInputs" BeforeTargets="Pack">
-    <Exec Command="git -C &quot;$(MSBuildProjectDirectory)/../godot&quot; rev-parse HEAD" ConsoleToMSBuild="true" StandardOutputImportance="Low">
-      <Output TaskParameter="ConsoleOutput" PropertyName="ActualGodotRevision" />
-    </Exec>
-    <Error Condition="'$(ActualGodotRevision)' != '$(GodotRevision)'" Text="GodotSharp must come from fork revision $(GodotRevision)." />
     <Error Condition="!Exists('../godot/bin/GodotSharp/Api/Debug/GodotSharp.dll') or !Exists('../godot/bin/GodotSharp/Api/Release/GodotSharp.dll') or !Exists('../godot/bin/GodotSharp/Api/Debug/GodotPlugins.runtimeconfig.json')" Text="Build both GodotSharp configurations before packing." />
   </Target>
 </Project>
