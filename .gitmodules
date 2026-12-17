@@ -1,6 +1,6 @@
 [submodule "godot"]
 	path = godot
-	url = https://github.com/zorbathut/godot
+	url = https://github.com/Souchy/godot
 [submodule "godot-cpp"]
 	path = godot-cpp
 	url = https://github.com/godotengine/godot-cpp
