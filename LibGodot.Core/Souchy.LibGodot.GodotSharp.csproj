@@ -5,11 +5,12 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <PackageId>Souchy.LibGodot.GodotSharp</PackageId>
-    <Version>$(SouchyLibGodotVersion)</Version>
-    <Description>GodotSharp assemblies built from the pinned Souchy Godot fork.</Description>
+    <Version>$(SouchyGodotForkVersion)</Version>
+    <Description>GodotSharp assemblies built from the Souchy Godot fork, version $(SouchyGodotForkVersion).</Description>
+    <PackageReleaseNotes Condition="'$(SouchyGodotCommit)' != ''">Godot fork package version $(SouchyGodotForkVersion); source commit $(SouchyGodotCommit).</PackageReleaseNotes>
     <PackageLicenseFile>LICENSE-MIT</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://github.com/zorbathut/libgodot_example</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Souchy/libgodot_example</RepositoryUrl>
     <PackageOutputPath>../artifacts/packages</PackageOutputPath>
     <NoWarn>$(NoWarn);NU5100</NoWarn>
   </PropertyGroup>

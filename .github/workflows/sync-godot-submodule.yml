@@ -1,0 +1,41 @@
+name: Sync Godot fork release
+
+on:
+  repository_dispatch:
+    types: [libgodot-fork-release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-sync-${{ github.event.client_payload.branch }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: windows-2022
+    steps:
+      - name: Check out package branch
+        uses: actions/checkout@v4
+        with:
+          ref: csharp
+          fetch-depth: 0
+          token: ${{ secrets.LIBGODOT_SYNC_SUBMODULE }}
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify release and update PR
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.LIBGODOT_SYNC_SUBMODULE }}
+          FORK_COMMIT: ${{ github.event.client_payload.commit }}
+          FORK_BRANCH: ${{ github.event.client_payload.branch }}
+          FORK_PR: ${{ github.event.client_payload.pull_request }}
+          FORK_VERSION: ${{ github.event.client_payload.package_version }}
+        run: |
+          $pr = 0
+          if (-not [int]::TryParse($env:FORK_PR, [ref]$pr) -or $pr -le 0) {
+            throw 'The fork PR number must be a positive integer.'
+          }
+          dotnet run --file .github\workflows\sync-godot-submodule.cs -- $env:FORK_COMMIT $env:FORK_BRANCH $pr $env:FORK_VERSION

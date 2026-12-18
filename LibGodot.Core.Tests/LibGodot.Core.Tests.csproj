@@ -12,7 +12,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.1" PrivateAssets="all" />
-    <PackageReference Include="Souchy.LibGodot.Runtime.Win-x64" Version="$(SouchyLibGodotVersion)" />
-    <ProjectReference Include="../project/project.csproj" />
+    <PackageReference Include="Souchy.LibGodot.Core" Version="$(SouchyLibGodotVersion)" />
+    <PackageReference Include="Souchy.LibGodot.Runtime.Win-x64" Version="$(SouchyGodotForkVersion)" />
+    <ProjectReference Include="../example/project/project.csproj" />
   </ItemGroup>
 </Project>

@@ -1,11 +1,15 @@
 # Souchy.LibGodot packages
 
-The packages are versioned and built together from the pinned Godot fork submodule:
+The packages are built using the pinned Godot fork submodule:
 
-- `Souchy.LibGodot.Core` contains the managed host API.
+- `Souchy.LibGodot.Core` contains the managed host API and has its own version.
 - `Souchy.LibGodot.GodotSharp` contains this fork's GodotSharp and plugin assemblies.
-- `Souchy.LibGodot.Runtime.Win-x64` depends on Core and GodotSharp and supplies
-    the optimized Windows x64 native runtime.
+- `Souchy.LibGodot.Runtime.Win-x64` supplies the optimized Windows x64 native
+    runtime and depends on its exact matching GodotSharp package.
+
+GodotSharp and Runtime share a fork version. Core declares its minimum supported
+GodotSharp version, but compatibility with later fork versions must be tested.
+The fork-version suffix makes those packages prereleases in NuGet.
 
 ```csharp
 using LibGodot;
@@ -52,8 +56,7 @@ disable Just My Code globally just to debug the driver.
 
 The first runtime supports Windows x64 only and uses the optimized editor-capable
 shared library. Linux, macOS, ARM64, and the non-editor native runtime are not yet
-included. The workflow publishes to GitHub Packages only when manually requested;
-it does not publish to nuget.org.
+included. The workflow publishes to GitHub Packages, not nuget.org.
 Third-party runtime notices are included under `licenses/`.
 The managed wrapper is MIT-licensed; bundled components retain their own licenses.
 In particular, the Direct3D12 runtime DLLs have Microsoft redistribution terms.
@@ -64,24 +67,36 @@ property to its distribution directory.
 Build the matching Godot runtime and managed assemblies first, then pack locally:
 
 ```powershell
-python runit-cs.py --no-run
+dotnet run --file .\runit-cs.cs -- --no-run
 ```
 
 All three packages are written to `artifacts/packages/`.
 
+The build requires the exact minimum GodotSharp version declared in
+`Souchy.LibGodot.Version.props` to be available from a configured NuGet source.
+It fails rather than compiling Core against a newer version if the minimum is
+missing. A previously published minimum may need to be added to a local source
+at `artifacts/minimum/`; CI downloads it from GitHub Packages when needed. The
+repository's NuGet source mapping uses locally built Godot SDK and LibGodot
+packages rather than substituting upstream packages of the same version.
+
 The repository's `Build and publish LibGodot NuGet packages` GitHub Actions
-workflow builds and tests on pushes and pull requests to `csharp`. To publish,
-run it manually and set `publish_packages` to `true`; it pushes the three tested
-packages to this repository's GitHub Packages feed. Consumers add
-`https://nuget.pkg.github.com/zorbathut/index.json` as a source and authenticate
+workflow builds and tests on pushes and pull requests to `csharp`. After a push
+to `csharp` passes the build and tests, it publishes new tested package versions
+to this repository's GitHub Packages feed. Existing versions must have identical
+package contents or publication fails. Pull requests never publish. If the
+workflow is available on the default branch, a manual run can also publish by
+setting `publish_packages` to `true`.
+Consumers add `https://nuget.pkg.github.com/Souchy/index.json` as a source and
+authenticate
 with a GitHub token that has `read:packages` access. Do not publish a version
-again with changed contents; bump `Souchy.LibGodot.Version.props` first so all
-three package versions and consuming project references stay aligned.
+again with changed contents; bump the relevant version in
+`Souchy.LibGodot.Version.props` first.
 
 Add that directory as a NuGet source in a consuming project, then install
-`Souchy.LibGodot.Runtime.Win-x64` at the version listed in
-`Souchy.LibGodot.Version.props`. The consumer needs no
-direct native DLL references or GodotSharp copy targets. Build and publish
+`Souchy.LibGodot.Core` and `Souchy.LibGodot.Runtime.Win-x64` at their respective
+versions in `Souchy.LibGodot.Version.props`. The consumer needs no direct native
+DLL references or GodotSharp copy targets. Build and publish
 automatically copy the runtime assets. Keep a published version immutable; bump
 the shared version property when changing any bundled binaries.
 
@@ -89,14 +104,14 @@ The repository's driver consumes the actual local packages and demonstrates scen
 access and shared script state. Run its headless example:
 
 ```powershell
-dotnet build driver-cs/driver-cs.csproj --output driver-cs/bin/package-smoke
-./driver-cs/bin/package-smoke/driver-cs.exe --headless --disable-crash-handler --quit-after 30
+dotnet build example/driver-cs/driver-cs.csproj --output example/driver-cs/bin/package-smoke
+./example/driver-cs/bin/package-smoke/driver-cs.exe --headless --disable-crash-handler --quit-after 30
 ```
 
 Lifecycle assertions live in the separate xUnit test project:
 
 ```powershell
-dotnet test libgodot-managed.Tests/LibGodot.Managed.Tests.csproj
+dotnet test LibGodot.Core.Tests/LibGodot.Core.Tests.csproj
 ```
 
 Each test scenario launches a fresh headless process using the test project's

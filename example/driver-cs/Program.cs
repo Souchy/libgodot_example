@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using Godot;
 using LibGodot;
 
@@ -10,12 +11,17 @@ class Program
     [STAThread]
     static int Main(string[] args)
     {
-        // set directory to the root
-        System.Environment.CurrentDirectory = "C:/Robyn/Git/other/libgodot_example"; // "/home/zorba/werk/libgodot_example";
+        DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "example", "project", "project.godot")))
+            directory = directory.Parent;
+        if (directory == null)
+            throw new DirectoryNotFoundException("Unable to find the example Godot project.");
+
+        System.Environment.CurrentDirectory = directory.FullName;
         
         Console.WriteLine("Starting Godot instance...");
 
-        string projectPath = System.IO.Path.GetFullPath("project");
+        string projectPath = Path.GetFullPath(Path.Combine("example", "project"));
         using var host = GodotHost.Start(projectPath, arguments: args);
 
         Console.WriteLine("Godot started successfully!");

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../Souchy.LibGodot.Version.props" />
+  <Import Project="../../Souchy.LibGodot.Version.props" />
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="LibGodot.cs" />
-    <PackageReference Include="Souchy.LibGodot.Runtime.Win-x64" Version="$(SouchyLibGodotVersion)" />
+    <PackageReference Include="Souchy.LibGodot.Core" Version="$(SouchyLibGodotVersion)" />
+    <PackageReference Include="Souchy.LibGodot.Runtime.Win-x64" Version="$(SouchyGodotForkVersion)" />
   </ItemGroup>
 
   <ItemGroup>

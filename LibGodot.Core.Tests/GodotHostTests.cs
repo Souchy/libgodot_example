@@ -60,7 +60,7 @@ internal static class TestHost
             DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory);
             while (directory != null)
             {
-                if (File.Exists(Path.Combine(directory.FullName, "project", "project.godot")))
+                if (File.Exists(Path.Combine(directory.FullName, "example", "project", "project.godot")))
                     return directory.FullName;
                 directory = directory.Parent;
             }
@@ -75,7 +75,7 @@ internal static class TestHost
         {
             Assert.Single(arguments);
             string scenario = arguments[0];
-            string projectPath = Path.Combine(RepositoryDirectory, "project");
+            string projectPath = Path.Combine(RepositoryDirectory, "example", "project");
             if (scenario == "invalid-arguments")
             {
                 Assert.Throws<ArgumentException>(() => GodotHost.Start(

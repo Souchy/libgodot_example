@@ -5,18 +5,18 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <PackageId>Souchy.LibGodot.Runtime.Win-x64</PackageId>
-    <Version>$(SouchyLibGodotVersion)</Version>
-    <Description>Optimized Windows x64 native runtime for LibGodot.</Description>
+    <Version>$(SouchyGodotForkVersion)</Version>
+    <Description>Optimized Windows x64 native LibGodot runtime from the Souchy Godot fork, version $(SouchyGodotForkVersion).</Description>
+    <PackageReleaseNotes Condition="'$(SouchyGodotCommit)' != ''">Godot fork package version $(SouchyGodotForkVersion); source commit $(SouchyGodotCommit).</PackageReleaseNotes>
     <PackageLicenseFile>LICENSE-MIT</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://github.com/zorbathut/libgodot_example</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Souchy/libgodot_example</RepositoryUrl>
     <PackageOutputPath>../artifacts/packages</PackageOutputPath>
     <AgilitySdkDirectory Condition="'$(AgilitySdkDirectory)' == ''">$(LOCALAPPDATA)/Godot/build_deps/agility_sdk</AgilitySdkDirectory>
     <NoWarn>$(NoWarn);NU5100</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Souchy.LibGodot.Core" Version="$(SouchyLibGodotVersion)" />
-    <PackageReference Include="Souchy.LibGodot.GodotSharp" Version="$(SouchyLibGodotVersion)" />
+    <PackageReference Include="Souchy.LibGodot.GodotSharp" Version="[$(SouchyGodotForkVersion)]" />
     <None Include="Runtime.Win-x64/lib/net8.0/_._" Pack="true" PackagePath="lib/net8.0/_._" />
     <None Include="../godot/bin/godot.windows.editor.x86_64.shared_library.dll;../godot/bin/D3D12Core.dll;../godot/bin/d3d12SDKLayers.dll" Pack="true" PackagePath="runtimes/win-x64/native/" />
     <None Include="../LICENSE-MIT" Pack="true" PackagePath="/" />

@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,6 +27,7 @@ jobs:
     timeout-minutes: 360
     permissions:
       contents: read
+      packages: read
     steps:
       - name: Checkout repository and pinned Godot fork
         uses: actions/checkout@v4
@@ -45,15 +47,18 @@ jobs:
           python-version: '3.12'
 
       - name: Install SCons
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT != 'true'
         shell: pwsh
         run: python -m pip install scons==4.10.1
 
       - name: Install Direct3D 12 build dependencies
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT != 'true'
         shell: pwsh
         working-directory: godot
         run: python misc/scripts/install_d3d12_sdk_windows.py
 
       - name: Download ANGLE libraries
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT != 'true'
         uses: dsaltares/fetch-gh-release-asset@1.1.2
         with:
           repo: godotengine/godot-angle-static
@@ -62,22 +67,97 @@ jobs:
           target: angle/angle.zip
 
       - name: Extract ANGLE libraries
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT != 'true'
         shell: pwsh
         run: Expand-Archive -Force angle/angle.zip ./
 
+      - name: Make the Core minimum package available
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [xml]$versions = Get-Content -Raw Souchy.LibGodot.Version.props
+          $minimum = [string]$versions.Project.PropertyGroup.SouchyGodotSharpMinimumVersion
+          $current = [string]$versions.Project.PropertyGroup.SouchyGodotForkVersion
+          if ($minimum -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$' -or -not $current) {
+            throw 'Invalid GodotSharp package version properties.'
+          }
+          New-Item -ItemType Directory -Path 'artifacts\minimum' -Force | Out-Null
+          if ($minimum -cne $current) {
+            $id = 'souchy.libgodot.godotsharp'
+            $version = $minimum.ToLowerInvariant()
+            $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${env:GITHUB_ACTOR}:$env:GITHUB_TOKEN"))
+            $url = "https://nuget.pkg.github.com/${{ github.repository_owner }}/download/$id/$version/$id.$version.nupkg"
+            Invoke-WebRequest -Uri $url -Headers @{ Authorization = "Basic $auth" } `
+              -OutFile "artifacts\minimum\$id.$version.nupkg"
+          }
+
       - name: Build engine, packages, and consumer
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT != 'true'
         shell: pwsh
         env:
           GODOT_ANGLE_LIBS: ${{ github.workspace }}
-        run: python runit-cs.py --no-run
+        run: dotnet run --file runit-cs.cs -- --no-run
+
+      - name: Download exact fork release
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $commit = git rev-parse --verify 'HEAD:godot'
+          if ($LASTEXITCODE -ne 0 -or $commit -cnotmatch '^[0-9a-f]{40}$') { throw 'Unable to identify the Godot submodule commit.' }
+          [xml]$versions = Get-Content -Raw Souchy.LibGodot.Version.props
+          $version = [string]$versions.Project.PropertyGroup.SouchyGodotForkVersion
+          if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?-fork\.[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw 'Invalid Godot fork package version.'
+          }
+          $reference = gh api "repos/Souchy/godot/git/ref/tags/$version" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $reference.object.type -cne 'commit' -or $reference.object.sha -cne $commit) {
+            throw 'The release tag does not identify the pinned Godot commit.'
+          }
+          gh release download $version --repo Souchy/godot `
+            --dir (Join-Path $env:RUNNER_TEMP 'libgodot-download') `
+            --pattern 'manifest.json' --pattern 'libgodot-windows-x64.zip'
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to download the matching fork release.' }
+
+      - name: Verify fork artifact and build packages
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT == 'true'
+        shell: pwsh
+        run: |
+          dotnet run --file .github\workflows\build-from-godot-artifact.cs -- `
+            (Join-Path $env:RUNNER_TEMP 'libgodot-download') `
+            (Join-Path $env:RUNNER_TEMP 'libgodot-extracted')
 
       - name: Test build configuration and package graph
         shell: pwsh
-        run: python -m unittest test_runit_cs -v
+        run: dotnet run --file .github\workflows\tests\test_runit_cs.cs
+
+      - name: Test Godot upgrade script
+        shell: pwsh
+        run: dotnet run --file .github\workflows\tests\test_upgrade_godot.cs
+
+      - name: Test artifact, synchronization and publication safeguards
+        shell: pwsh
+        run: |
+          foreach ($script in @('test_import_godot_artifact.cs', 'test_build_from_godot_artifact.cs', 'test_nuget_source_mapping.cs', 'test_publish_libgodot_packages.cs', 'test_sync_godot_submodule.cs')) {
+            dotnet run --file (Join-Path '.github\workflows\tests' $script)
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Test fork automation
+        if: vars.LIBGODOT_USE_RELEASE_ARTIFACT == 'true'
+        shell: pwsh
+        run: |
+          dotnet run --file .github\workflows\tests\test_fork_artifact.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --file .github\workflows\tests\test_fork_release.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --file .github\workflows\tests\test_notify_godot_update.cs
 
       - name: Run package and engine integration tests
         shell: pwsh
-        run: dotnet test driver-cs/driver-cs.sln --no-restore --verbosity minimal
+        run: dotnet test LibGodot.sln --no-restore --verbosity minimal
 
       - name: Upload NuGet and native symbol artifacts
         uses: actions/upload-artifact@v4
@@ -90,13 +170,19 @@ jobs:
             godot/bin/godot.windows.editor.x86_64.shared_library*.pdb
 
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_packages
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/csharp') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_packages)
     needs: build-test
     runs-on: windows-2022
     permissions:
       contents: read
       packages: write
     steps:
+      - name: Checkout publication script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Download tested package artifacts
         uses: actions/download-artifact@v4
         with:
@@ -121,18 +207,15 @@ jobs:
           --password $env:GITHUB_TOKEN
           --store-password-in-clear-text
 
-      - name: Publish GodotSharp, Core, and Windows runtime packages
+      - name: Publish new package versions
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
         run: |
-          $source = "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json"
           $packages = @(
             Get-Item artifacts/packages/Souchy.LibGodot.GodotSharp.*.nupkg
             Get-Item artifacts/packages/Souchy.LibGodot.Core.*.nupkg
             Get-Item artifacts/packages/Souchy.LibGodot.Runtime.Win-x64.*.nupkg
           )
-          foreach ($package in $packages) {
-            dotnet nuget push $package.FullName --source $source --api-key $env:GITHUB_TOKEN --skip-duplicate
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          dotnet run --file .github\workflows\publish-libgodot-packages.cs -- $packages.FullName
