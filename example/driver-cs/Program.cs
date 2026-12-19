@@ -22,7 +22,10 @@ class Program
         Console.WriteLine("Starting Godot instance...");
 
         string projectPath = Path.GetFullPath(Path.Combine("example", "project"));
-        using var host = GodotHost.Start(projectPath, arguments: args);
+        var builder = new GodotHostBuilder()
+            .WithProjectPath(projectPath);
+        using var host = builder.Build();
+        host.Start();
 
         Console.WriteLine("Godot started successfully!");
 

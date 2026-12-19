@@ -34,6 +34,12 @@ public class GodotHostBuilder
         _args = [.. args];
     }
 
+	public GodotHostBuilder(string executable, string[] args)
+	{
+		_args.Add(executable);
+		_args.AddRange(args);
+	}
+    
     public GodotHostBuilder WithExecutable(string executable)
     {
         _args[0] = executable;
@@ -109,10 +115,10 @@ public class GodotHostBuilder
         _args.Add(value);
         return this;
     }
-
-    public GodotHostBuilder AddRaw(string argument)
+    
+    public GodotHostBuilder With(params string[] args)
     {
-        _args.Add(argument);
+        _args.AddRange(args);
         return this;
     }
 
