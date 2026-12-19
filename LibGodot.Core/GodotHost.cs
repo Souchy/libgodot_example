@@ -4,18 +4,35 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Godot;
-using Environment = System.Environment;
 
 namespace LibGodot;
 
-public sealed class GodotHost : IDisposable
+public class GodotHost : IDisposable
 {
-    private static int creationAttempted;
-    private readonly int ownerThreadId = Environment.CurrentManagedThreadId;
-    private IntPtr nativeInstance;
-    private GodotInstance? instance;
+    protected static int creationAttempted;
+    protected readonly int ownerThreadId = Environment.CurrentManagedThreadId;
+    protected IntPtr nativeInstance;
+    protected GodotInstance? instance;
 
-    private GodotHost() { }
+    public GodotHost(string[] args)
+    {
+        Validate(args);
+        try
+        {
+            nativeInstance = NativeGodot.libgodot_create_godot_instance(args.Length, args, NativeGodot.InitCallback);
+            if (nativeInstance == IntPtr.Zero)
+                throw new InvalidOperationException("Unable to create the Godot instance.");
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
+    }
+
+    public GodotHost(GodotHostBuilder builder) : this(builder.GetArgs())
+    {
+    }
 
     public GodotInstance Instance
     {
@@ -36,9 +53,8 @@ public sealed class GodotHost : IDisposable
         }
     }
 
-    public static GodotHost Start(string projectPath, bool headless = false, params string[] arguments)
+    protected bool Validate(params string[] arguments)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(projectPath);
         ArgumentNullException.ThrowIfNull(arguments);
         foreach (string argument in arguments)
         {
@@ -47,45 +63,34 @@ public sealed class GodotHost : IDisposable
             if (argument is "--editor" or "-e" or "--project-manager" or "-p")
                 throw new ArgumentException("This package supports embedded games, not the Godot editor or project manager.", nameof(arguments));
         }
+
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
             throw new PlatformNotSupportedException("This package contains only the Windows x64 Godot runtime.");
 
-        string fullProjectPath = Path.GetFullPath(projectPath);
-        if (!File.Exists(Path.Combine(fullProjectPath, "project.godot")))
-            throw new ArgumentException("The directory must contain project.godot.", nameof(projectPath));
-
-        bool isHeadless = headless || Array.IndexOf(arguments, "--headless") >= 0;
+        bool isHeadless = Array.IndexOf(arguments, "--headless") >= 0;
         if (!isHeadless && Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
             throw new InvalidOperationException("Windowed Godot requires an STA thread. Use [STAThread] or start on a dedicated STA thread.");
 
         if (Interlocked.CompareExchange(ref creationAttempted, 1, 0) != 0)
             throw new InvalidOperationException("Only one Godot initialization attempt is supported per process. Use a fresh process for another instance.");
+        return true;
+    }
 
-        var godotArguments = new List<string>
-        {
-            Environment.ProcessPath ?? "libgodot-host",
-            "--path", fullProjectPath
-        };
-        if (headless)
-            godotArguments.Add("--headless");
-        godotArguments.AddRange(arguments);
-
-        var host = new GodotHost();
+    public void Start()
+    {
+        EnsureUsable();
+        if (instance != null)
+            throw new InvalidOperationException("Godot instance has already been started.");
         try
         {
-            host.nativeInstance = NativeGodot.libgodot_create_godot_instance(
-                godotArguments.Count, godotArguments.ToArray(), NativeGodot.InitCallback);
-            if (host.nativeInstance == IntPtr.Zero)
-                throw new InvalidOperationException("Unable to create the Godot instance.");
-            if (!NativeGodot.CallGodotInstanceStart(host.nativeInstance))
+            if (!NativeGodot.CallGodotInstanceStart(nativeInstance))
                 throw new InvalidOperationException("Unable to start the Godot instance.");
-            host.instance = NativeGodot.GetGodotInstanceFromPtr(host.nativeInstance)
+            instance = NativeGodot.GetGodotInstanceFromPtr(nativeInstance)
                 ?? throw new InvalidOperationException("Unable to retrieve the managed Godot instance.");
-            return host;
         }
         catch
         {
-            host.Dispose();
+            Dispose();
             throw;
         }
     }
