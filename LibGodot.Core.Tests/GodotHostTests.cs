@@ -78,40 +78,61 @@ internal static class TestHost
             string projectPath = Path.Combine(RepositoryDirectory, "example", "project");
             if (scenario == "invalid-arguments")
             {
-                Assert.Throws<ArgumentException>(() => GodotHost.Start(
-                    Path.Combine(projectPath, "project.godot"), headless: true));
-                Assert.Throws<ArgumentException>(() => GodotHost.Start(
-                    projectPath, headless: true, arguments: new string[] { null! }));
-                Assert.Throws<ArgumentException>(() => GodotHost.Start(
-                    projectPath, headless: true, arguments: new[] { "--editor" }));
-                Assert.Throws<ArgumentNullException>(() => GodotHost.Start(
-                    projectPath, headless: true, arguments: null!));
+                Assert.Throws<ArgumentException>(() => new GodotHost(
+                    new[] { "godot", "--headless", null! }));
+                Assert.Throws<ArgumentException>(() => new GodotHost(
+                    new[] { "godot", "--headless", "--editor" }));
+                Assert.Throws<ArgumentNullException>(() => new GodotHost(
+                    (string[])null!));
             }
             else
             {
-                using var host = GodotHost.Start(projectPath, headless: true,
-                    arguments: new[] { "--disable-crash-handler" });
+                using var host = new GodotHostBuilder()
+                    .WithProjectPath(projectPath)
+                    .WithHeadless()
+                    .With("--disable-crash-handler")
+                    .Build();
+                host.Start();
                 switch (scenario)
                 {
                     case "thread-affinity":
-                        Exception? error = Task.Run(() => Record.Exception(() => host.Iteration()))
-                            .GetAwaiter().GetResult();
+                        Exception? error = Task.Run(() => Record.Exception(() =>
+                        {
+                            host.Iteration();
+                        })).GetAwaiter().GetResult();
                         Assert.IsType<InvalidOperationException>(error);
-                        Exception? disposalError = Task.Run(() => Record.Exception(() => host.Dispose()))
-                            .GetAwaiter().GetResult();
+                        Exception? disposalError = Task.Run(() => Record.Exception(() =>
+                        {
+                            host.Dispose();
+                        })).GetAwaiter().GetResult();
                         Assert.IsType<InvalidOperationException>(disposalError);
                         break;
                     case "single-instance":
-                        Assert.Throws<InvalidOperationException>(() => GodotHost.Start(projectPath, headless: true));
+                        Assert.Throws<InvalidOperationException>(() => new GodotHostBuilder()
+                            .WithProjectPath(projectPath)
+                            .WithHeadless()
+                            .Build());
                         host.Dispose();
-                        Assert.Throws<InvalidOperationException>(() => GodotHost.Start(projectPath, headless: true));
+                        Assert.Throws<InvalidOperationException>(() => new GodotHostBuilder()
+                            .WithProjectPath(projectPath)
+                            .WithHeadless()
+                            .Build());
                         break;
                     case "disposal":
                         host.Dispose();
                         host.Dispose();
-                        Assert.Throws<ObjectDisposedException>(() => host.Iteration());
-                        Assert.Throws<ObjectDisposedException>(() => host.Instance);
-                        Assert.Throws<ObjectDisposedException>(() => host.SceneTree);
+                        Assert.Throws<ObjectDisposedException>(() =>
+                        {
+                            host.Iteration();
+                        });
+                        Assert.Throws<ObjectDisposedException>(() =>
+                        {
+                            _ = host.Instance;
+                        });
+                        Assert.Throws<ObjectDisposedException>(() =>
+                        {
+                            _ = host.SceneTree;
+                        });
                         break;
                     case "shared-script-state":
                         var scene = host.SceneTree.CurrentScene;
