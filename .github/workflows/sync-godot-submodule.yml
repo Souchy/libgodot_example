@@ -21,6 +21,7 @@ jobs:
           ref: csharp
           fetch-depth: 0
           token: ${{ secrets.LIBGODOT_SYNC_SUBMODULE }}
+          submodules: true
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v4
         with:
