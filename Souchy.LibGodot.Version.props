@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <SouchyLibGodotVersion>0.1.0-alpha.8</SouchyLibGodotVersion>
+    <SouchyLibGodotVersion>0.1.0-alpha.9</SouchyLibGodotVersion>
     <SouchyGodotForkVersion>4.8.0-fork.0.1.2</SouchyGodotForkVersion>
     <SouchyGodotSharpMinimumVersion>4.6.0-fork.0.1.1</SouchyGodotSharpMinimumVersion>
   </PropertyGroup>
